@@ -195,7 +195,10 @@ builder.Services.AddCors(opts =>
             // Local dev: allow any loopback origin (Next dev :3000, Playwright :3100, etc.).
             policy.SetIsOriginAllowed(origin => Uri.TryCreate(origin, UriKind.Absolute, out var u) && u.IsLoopback);
         else
-            policy.WithOrigins(webAppUrl);
+            // The storefront answers on both the apex and www hosts, so allow
+            // whichever twin WebAppUrl doesn't name; otherwise www visitors'
+            // browsers block every API call (freebie signups, checkout, ...).
+            policy.WithOrigins(WithWwwTwin(webAppUrl));
     });
 });
 
@@ -269,5 +272,16 @@ app.MapControllers();
 app.MapGet("/health", () => Results.Ok(new { status = "ok", time = DateTime.UtcNow }));
 
 app.Run();
+
+static string[] WithWwwTwin(string origin)
+{
+    if (!Uri.TryCreate(origin, UriKind.Absolute, out var uri) || uri.HostNameType != UriHostNameType.Dns)
+        return [origin];
+    var twinHost = uri.Host.StartsWith("www.", StringComparison.OrdinalIgnoreCase)
+        ? uri.Host[4..]
+        : $"www.{uri.Host}";
+    var twin = new UriBuilder(uri) { Host = twinHost }.Uri.GetLeftPart(UriPartial.Authority);
+    return [origin.TrimEnd('/'), twin];
+}
 
 public partial class Program { }
