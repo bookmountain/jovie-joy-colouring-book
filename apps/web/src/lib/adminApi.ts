@@ -339,6 +339,29 @@ export const adminAnalyticsSummary = () =>
     topProducts: { productSlug: string; title: string; unitsSold: number; revenueCents: number }[];
   }>("/api/admin/analytics/summary");
 
+export type TrafficCount = { label: string; count: number };
+export type AdminTrafficReport = {
+  configured: boolean;
+  error: string | null;
+  days: number;
+  from: string;
+  to: string;
+  visits: number;
+  pageViews: number;
+  daily: { date: string; visits: number; pageViews: number }[];
+  topPages: TrafficCount[];
+  sources: TrafficCount[];
+  countries: TrafficCount[];
+  devices: TrafficCount[];
+  freebieSignups: number;
+  newSubscribers: number;
+  paidOrders: number;
+  revenueCents: number;
+};
+
+export const adminTraffic = (days: number) =>
+  adminFetch<AdminTrafficReport>(`/api/admin/analytics/traffic?days=${days}`);
+
 export type AdminSearchResult = {
   type: "product" | "order" | "customer" | "cms";
   id: string;

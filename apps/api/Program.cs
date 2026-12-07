@@ -177,6 +177,15 @@ builder.Services.AddOptions<StorefrontCacheOptions>()
     }, "StorefrontCache requires an HTTP(S) endpoint, a 32+ character secret, and a 1-30 second timeout outside Development/Test.")
     .ValidateOnStart();
 builder.Services.AddHttpClient<IStorefrontCacheInvalidator, StorefrontCacheInvalidator>();
+builder.Services.AddMemoryCache();
+builder.Services.Configure<CloudflareAnalyticsOptions>(builder.Configuration.GetSection("CloudflareAnalytics"));
+builder.Services.PostConfigure<CloudflareAnalyticsOptions>(o =>
+{
+    if (string.IsNullOrWhiteSpace(o.SiteHost) &&
+        Uri.TryCreate(builder.Configuration["WebAppUrl"], UriKind.Absolute, out var site))
+        o.SiteHost = site.Host.StartsWith("www.", StringComparison.OrdinalIgnoreCase) ? site.Host[4..] : site.Host;
+});
+builder.Services.AddHttpClient<ICloudflareTraffic, CloudflareTrafficService>(c => c.Timeout = TimeSpan.FromSeconds(10));
 
 StripeConfiguration.ApiKey = builder.Configuration["Stripe:SecretKey"]
     ?? throw new InvalidOperationException("Stripe__SecretKey is required");

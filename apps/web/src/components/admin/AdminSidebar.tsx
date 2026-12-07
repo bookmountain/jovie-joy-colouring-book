@@ -16,7 +16,10 @@ const NAV: Array<{
   group: string;
   items: Array<{ href: string; label: string; icon: string; soon?: boolean; badge?: string }>;
 }> = [
-  { group: "Overview", items: [{ href: "/admin", label: "Dashboard", icon: "📊" }] },
+  { group: "Overview", items: [
+    { href: "/admin", label: "Dashboard", icon: "📊" },
+    { href: "/admin/analytics", label: "Analytics", icon: "📈" },
+  ] },
   { group: "Catalog", items: [
     { href: "/admin/products", label: "Products", icon: "📦" },
     { href: "/admin/collections", label: "Collections", icon: "🗂️" },
@@ -32,7 +35,7 @@ const NAV: Array<{
     { href: "/admin/pages/home", label: "Home page", icon: "🏠" },
     { href: "/admin/about", label: "About page", icon: "💁" },
     { href: "/admin/freebies", label: "Freebies page", icon: "🎁" },
-    { href: "/admin/pages/header", label: "Header", icon: "🧭" },
+    { href: "/admin/pages/header", label: "Header", icon: "🪧" },
     { href: "/admin/navigation", label: "Navigation", icon: "🧭" },
     { href: "/admin/pages/footer", label: "Footer", icon: "🦶" },
     { href: "/admin/pages/announcement", label: "Announcement", icon: "📣" },

@@ -7,6 +7,7 @@ import { adminCreateStaticPage, adminDeleteStaticPage, adminListStaticPages } fr
 import type { StaticPage } from "@/lib/api";
 import { StaticPageForm } from "@/components/admin/StaticPageForm";
 import { AdminButton, AdminConfirmDialog, AdminPageHeader } from "@/components/admin/ui";
+import { AdminTable, type AdminTableColumn } from "@/components/admin/ui/AdminTable";
 import { notifyDeleted, notifyError } from "@/lib/toast";
 
 export default function AdminStaticPagesList() {
@@ -53,22 +54,27 @@ export default function AdminStaticPagesList() {
           />
         </div>
       ) : null}
-      <table className="mt-6 w-full text-sm">
-        <thead><tr className="border-b border-cocoa-line text-left text-cocoa-text"><th className="py-2">Slug</th><th>Title</th><th>Blocks</th><th /></tr></thead>
-        <tbody>
-          {pages.map((p) => (
-            <tr key={p.slug} className="border-b border-cocoa-line">
-              <td className="py-2"><code className="text-xs">{p.slug}</code></td>
-              <td>{p.title}</td>
-              <td>{p.blocks.length}</td>
-              <td className="text-right">
-                <Link className="mr-3 text-cocoa-purple underline" href={`/admin/static-pages/${p.slug}`}>Edit</Link>
-                <button className="text-cocoa-coral underline" onClick={() => setPendingDelete(p)} type="button">Delete</button>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <div className="mt-6">
+        <AdminTable
+          columns={[
+            { key: "slug", label: "Slug", render: (p) => <code className="text-xs">{p.slug}</code> },
+            { key: "title", label: "Title", render: (p) => <span style={{ fontWeight: 800 }}>{p.title}</span> },
+            { key: "blocks", label: "Blocks", render: (p) => p.blocks.length },
+            {
+              key: "actions",
+              label: "",
+              render: (p) => (
+                <div className="text-right">
+                  <Link className="mr-3 text-cocoa-purple underline" href={`/admin/static-pages/${p.slug}`}>Edit</Link>
+                  <button className="text-cocoa-coral underline" onClick={() => setPendingDelete(p)} type="button">Delete</button>
+                </div>
+              ),
+            },
+          ] satisfies AdminTableColumn<StaticPage>[]}
+          rows={pages}
+          getRowKey={(p) => p.slug}
+        />
+      </div>
 
       <AdminConfirmDialog
         open={!!pendingDelete}

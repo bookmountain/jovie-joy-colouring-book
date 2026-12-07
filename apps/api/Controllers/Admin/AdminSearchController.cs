@@ -15,6 +15,7 @@ public class AdminSearchController(AppDbContext db) : ControllerBase
     private static readonly AdminSearchResultDto[] CmsRoutes =
     [
         new("cms", "dashboard", "Dashboard", "Overview and sales analytics", "/admin"),
+        new("cms", "analytics", "Analytics", "Visitors, traffic sources and signups", "/admin/analytics"),
         new("cms", "products", "Products", "Product catalog CMS", "/admin/products"),
         new("cms", "collections", "Collections", "Collection CMS", "/admin/collections"),
         new("cms", "orders", "Orders", "Commerce orders", "/admin/orders"),

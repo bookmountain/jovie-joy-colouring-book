@@ -1,5 +1,6 @@
 using JovieJoy.Api.Data;
 using JovieJoy.Api.Data.Entities;
+using JovieJoy.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -9,8 +10,63 @@ namespace JovieJoy.Api.Controllers;
 [ApiController]
 [Route("api/admin/analytics")]
 [Authorize(Policy = "AdminOnly")]
-public class AdminAnalyticsController(AppDbContext db) : ControllerBase
+public class AdminAnalyticsController(
+    AppDbContext db,
+    ICloudflareTraffic traffic,
+    ILogger<AdminAnalyticsController> logger) : ControllerBase
 {
+    /// <summary>
+    /// Real-visitor traffic from Cloudflare Web Analytics next to what visitors did
+    /// here (freebie signups, subscribers, paid orders) over the last N days.
+    /// </summary>
+    [HttpGet("traffic")]
+    public async Task<IActionResult> Traffic([FromQuery] int days = 7, CancellationToken ct = default)
+    {
+        // Cloudflare keeps ~13 weeks of Web Analytics data.
+        days = days < 1 ? 7 : Math.Min(days, 90);
+        var to = DateOnly.FromDateTime(DateTime.UtcNow);
+        var from = to.AddDays(-(days - 1));
+        var since = from.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+
+        var freebieSignups = await db.FreebieRequests.CountAsync(r => r.CreatedAt >= since, ct);
+        var newSubscribers = await db.NewsletterSubscribers.CountAsync(s => s.CreatedAt >= since, ct);
+        var paid = db.Orders.Where(o => o.Status == OrderStatus.Paid && o.CreatedAt >= since);
+        var paidOrders = await paid.CountAsync(ct);
+        var revenueCents = await paid.SumAsync(o => (int?)o.TotalCents, ct) ?? 0;
+
+        TrafficReport? report = null;
+        string? error = null;
+        try
+        {
+            report = await traffic.GetAsync(from, to, ct);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or InvalidOperationException or System.Text.Json.JsonException)
+        {
+            logger.LogError(ex, "Cloudflare traffic query failed");
+            error = "Could not load visitor numbers from Cloudflare right now.";
+        }
+
+        return Ok(new
+        {
+            configured = report is not null || error is not null,
+            error,
+            days,
+            from = from.ToString("yyyy-MM-dd"),
+            to = to.ToString("yyyy-MM-dd"),
+            visits = report?.Visits ?? 0,
+            pageViews = report?.PageViews ?? 0,
+            daily = report?.Daily ?? [],
+            topPages = report?.TopPages ?? [],
+            sources = report?.Sources ?? [],
+            countries = report?.Countries ?? [],
+            devices = report?.Devices ?? [],
+            freebieSignups,
+            newSubscribers,
+            paidOrders,
+            revenueCents,
+        });
+    }
+
     [HttpGet("summary")]
     public async Task<IActionResult> Summary(CancellationToken ct)
     {

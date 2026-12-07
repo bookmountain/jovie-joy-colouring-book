@@ -11,6 +11,7 @@ import {
 import type { Collection } from "@/lib/api";
 import { CollectionForm } from "@/components/admin/CollectionForm";
 import { AdminButton, AdminConfirmDialog, AdminPageHeader } from "@/components/admin/ui";
+import { AdminTable, type AdminTableColumn } from "@/components/admin/ui/AdminTable";
 import { notifyDeleted, notifyError } from "@/lib/toast";
 
 export default function AdminCollectionsList() {
@@ -63,43 +64,33 @@ export default function AdminCollectionsList() {
           />
         </div>
       ) : null}
-      <table className="mt-6 w-full text-sm">
-        <thead>
-          <tr className="border-b border-cocoa-line text-left text-cocoa-text">
-            <th className="py-2">Title</th>
-            <th className="py-2">Slug</th>
-            <th className="py-2">Sort</th>
-            <th className="py-2">Slot</th>
-            <th className="py-2">Products</th>
-            <th />
-          </tr>
-        </thead>
-        <tbody>
-          {collections.map((c) => (
-            <tr className="border-b border-cocoa-line" key={c.slug}>
-              <td className="py-2 font-semibold">{c.title}</td>
-              <td className="py-2">
-                <code className="text-xs">{c.slug}</code>
-              </td>
-              <td className="py-2">{c.defaultSort}</td>
-              <td className="py-2">{c.homepageSlot ?? "—"}</td>
-              <td className="py-2">{c.productSlugs.length}</td>
-              <td className="py-2 text-right">
-                <Link className="mr-3 text-cocoa-purple underline" href={`/admin/collections/${c.slug}`}>
-                  Edit
-                </Link>
-                <button
-                  className="text-cocoa-coral underline"
-                  onClick={() => setPendingDelete(c)}
-                  type="button"
-                >
-                  Delete
-                </button>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <div className="mt-6">
+        <AdminTable
+          columns={[
+            { key: "title", label: "Title", render: (c) => <span style={{ fontWeight: 800 }}>{c.title}</span> },
+            { key: "slug", label: "Slug", render: (c) => <code className="text-xs">{c.slug}</code> },
+            { key: "defaultSort", label: "Sort" },
+            { key: "homepageSlot", label: "Slot", render: (c) => c.homepageSlot ?? "—" },
+            { key: "products", label: "Products", render: (c) => c.productSlugs.length },
+            {
+              key: "actions",
+              label: "",
+              render: (c) => (
+                <div className="text-right">
+                  <Link className="mr-3 text-cocoa-purple underline" href={`/admin/collections/${c.slug}`}>
+                    Edit
+                  </Link>
+                  <button className="text-cocoa-coral underline" onClick={() => setPendingDelete(c)} type="button">
+                    Delete
+                  </button>
+                </div>
+              ),
+            },
+          ] satisfies AdminTableColumn<Collection>[]}
+          rows={collections}
+          getRowKey={(c) => c.slug}
+        />
+      </div>
 
       <AdminConfirmDialog
         open={!!pendingDelete}
